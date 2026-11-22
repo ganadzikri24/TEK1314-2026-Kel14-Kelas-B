@@ -4,7 +4,7 @@
 **Mode Jaringan:** Host-only / Internal Network (Isolated Lab)  
 **Topik Sistem IoT:** PiRoTech (*Sistem Monitoring, Analisis, dan Kendali Reaktor Pirolisis Sampah Plastik Berbasis IoT & Cloud Web*)
 
-![Topologi Jaringan Kelompok 14](./topology.png)
+![Topologi Jaringan Kelompok 14](./topology.jpg)
 
 ---
 
