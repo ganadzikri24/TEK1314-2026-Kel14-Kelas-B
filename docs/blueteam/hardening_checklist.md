@@ -1,105 +1,378 @@
-# Checklist & Verifikasi Hardening Sistem - Fase 1
-**Mata Kuliah:** TEK1314 Keamanan Siber Terapan  
-**Proyek:** PiRoTech IoT Security Hardening  
-**Kelompok:** Kelompok 14  
-**Target Node:** Ubuntu Server 24.04 LTS (`192.168.14.5`)  
-**Reverse Proxy:** Nginx 1.28.x  
+# Blue Team Hardening Checklist & Documentation — PiRoTech IoT (Kelompok 14)
+
+**Target Sistem:** Ubuntu Server 24.04 LTS (`192.168.14.5/24`)  
+**Testing / Audit VM:** CyberOps Workstation (`192.168.14.100/24`)  
+**Segmen Jaringan:** VirtualBox Host-Only (`192.168.14.0/24` — Terisolasi penuh, Adapter NAT dimatikan)  
+**Status Keseluruhan:** **100% Terpenuhi (Kategori A, B, dan C)**
 
 ---
 
-## 1. Matriks Status Implementasi Kontrol Hardening
+## Checklist Validasi Hardening (Kategori A, B, dan C)
 
-| No | Nama Kontrol / Mekanisme | Target Komponen | Standar Acuan | Status | Berkas Bukti (Evidence) |
-| :-: | :--- | :--- | :--- | :-: | :--- |
-| **01** | Isolasi & Pemblokiran Debug Route | `/api/debug/*` | CWE-215: Info Leak | **TERVERIFIKASI** | `vuln_env_leak_before.png`<br>`hardening_env_leak_after.png` |
-| **02** | Rate Limiting & Proteksi DoS | `/api/auth/*` | OWASP API4: Resource Limit | **TERVERIFIKASI** | `vuln_ratelimit_before.png`<br>`hardening_ratelimit_after.png` |
-| **03** | Pembatasan Metode Kontrol Aktuator | `/control/buzzer.json` | OWASP API1: BOLA / Tampering | **TERVERIFIKASI** | `vuln_buzzer_tamper_before.png`<br>`hardening_buzzer_tamper_after.png` |
-| **04** | Server Banner & Token Masking | Header HTTP Server | CWE-200: Exposure of Info | **TERVERIFIKASI** | `vuln_server_banner_before.png`<br>`hardening_server_banner_after.png` |
-| **05** | HTTP Security Headers Enactment | Global Nginx Config | OWASP Secure Headers | **TERVERIFIKASI** | `vuln_security_headers_before.png`<br>`hardening_security_headers_after.png` |
-| **06** | Pembatasan Ukuran Payload HTTP | Client Request Body | CWE-400: Resource Exhaustion | *Direncanakan (Fase 2)* | `vuln_payload_size_before.png`<br>`hardening_payload_size_after.png` |
-
----
-
-## 2. Rincian Konfigurasi & Hasil Validasi
-
-### Kontrol 01: Pemblokiran Debug Endpoint
-* **Tujuan:** Mencegah kebocoran kredensial runtime, Firebase service account keys, dan konfigurasi environment.
-* **Konfigurasi Nginx:**
-  ```nginx
-  location ^~ /api/debug/ {
-      return 403 '{"error": "Forbidden - Debug endpoints disabled in production"}\n';
-      add_header Content-Type application/json;
-  }
-  ```
-* **Hasil Pengujian:**
-  * **Before:** `HTTP/1.1 200 OK` (Private key dan service account terekspos dalam JSON).
-  * **After:** `HTTP/1.1 403 Forbidden` (Akses ditolak di layer reverse proxy sebelum mencapai Node.js).
+| Kategori | Kontrol Keamanan | Detail Implementasi | Status | Bukti (`evidence/`) |
+| :--- | :--- | :--- | :---: | :--- |
+| **A. Access & Auth** | Nonaktifkan login root langsung | `PermitRootLogin no` di `/etc/ssh/sshd_config` | ✅ Selesai | `06`, `07`, `08` |
+| **A. Access & Auth** | SSH Key-based Auth (disable password) | `PubkeyAuthentication yes`, `PasswordAuthentication no`, `PermitEmptyPasswords no` (RSA 4096-bit) | ✅ Selesai | `06`, `07`, `08` |
+| **A. Access & Auth** | Ganti port default SSH | Port `22` -> `2222`, nonaktifkan `ssh.socket`, aktifkan `ssh.service` | ✅ Selesai | `06`, `07`, `08` |
+| **A. Access & Auth** | Fail2ban / Rate-limit percobaan login | Custom filter `pirotech-ssh` (`sshd-session`), `maxretry = 3`, `bantime = 3600` | ✅ Selesai | `09` |
+| **A. Access & Auth** | MFA pada dashboard monitoring | *Headless REST API Gateway tanpa portal login web/SSO terpisah* | ➖ N/A | — |
+| **B. Service & Surface** | Nonaktifkan service/port tidak terpakai | Audit `ss -tulpn`, matikan `avahi-daemon` & `cups`, matikan Adapter NAT | ✅ Selesai | `01`, `04` |
+| **B. Service & Surface** | Firewall UFW Whitelist port perlu saja | `default deny incoming`, whitelist hanya `80/tcp` & `2222/tcp` (`22` & `3000` `filtered`) | ✅ Selesai | `02`, `10`, `11` |
+| **B. Service & Surface** | Update & patch OS/paket ke versi aman | `sudo apt update && sudo apt upgrade -y` | ✅ Selesai | `03` |
+| **B. Service & Surface** | Hapus akun/kredensial default | Hapus `vboxuser` (`deluser --remove-home`), diganti `admin_pirotech` | ✅ Selesai | `05` |
+| **C. Data & App** | Kredensial tidak *hardcoded* (env/secrets) | Pemisahan token rahasia ke `/var/www/pirotech/.env` | ✅ Selesai | `17` |
+| **C. Data & App** | Validasi input & proteksi API Gateway | `server_tokens off`, Security Headers, `/api/debug/` (`403`), `/api/auth/` rate-limit (`429`), `/control/buzzer.json` (`401`), `client_max_body_size 100k` (`413`) | ✅ Selesai | `12`, `13`, `14`, `15`, `16`, `18` |
+| **C. Data & App** | Least privilege pada sistem/aplikasi | Kepemilikan `admin_pirotech:www-data`, folder `chmod 750`, `.env` `chmod 600` *(tanpa RDBMS lokal)* | ✅ Selesai | `17` |
+| **C. Data & App** | Logging aktivitas mencurigakan aktif | `pirotech_access.log` (`combined`), `pirotech_error.log` (`warn`), & SSH `LogLevel VERBOSE` | ✅ Selesai | `19` |
 
 ---
 
-### Kontrol 02: Rate Limiting pada Rute Autentikasi
-* **Tujuan:** Mencegah enumerasi akun secara agresif, serangan brute-force dictionary, dan flooding request.
-* **Konfigurasi Nginx:**
-  ```nginx
-  limit_req_zone $binary_remote_addr zone=api_limit:10m rate=5r/s;
+## Tahap 1: Baseline Konektivitas, Audit Surface, Patching & User (Kategori B - Awal)
 
-  location /api/auth/ {
-      limit_req zone=api_limit burst=5 nodelay;
-      limit_req_status 429;
-      proxy_pass http://127.0.0.1:3000;
-  }
-  ```
-* **Hasil Pengujian:**
-  * **Before:** 15 request berurutan diterima seluruhnya (`200 OK`).
-  * **After:** Request ke-6 ke atas langsung diputus dengan respons kode `429 Too Many Requests`.
+### 01. Baseline Uji Konektivitas Lab (*Ping Test*)
+**Konfigurasi / Perintah (CyberOps VM `192.168.14.100`):**
+```bash
+ping -c 4 192.168.14.5
+```
+**Output Screenshot:**
+![01 Baseline Ping Test](evidence/01_baseline_ping_test.png)
+
+**Penjelasan:** Memastikan konektivitas awal antara CyberOps VM (`192.168.14.100`) dan Ubuntu Server (`192.168.14.5`) pada segmen jaringan Host-Only `192.168.14.0/24` berjalan normal sebelum firewall diaktifkan.
 
 ---
 
-### Kontrol 03: Proteksi Integritas Aktuator Buzzer
-* **Tujuan:** Mengamankan aktuator fisik sistem pirolisis agar status kontrol buzzer tidak bisa diubah semena-mena via HTTP PUT/POST liar.
-* **Konfigurasi Nginx:**
-  ```nginx
-  location = /control/buzzer.json {
-      if ($request_method != GET) {
-          return 401 '{"error": "Unauthorized: actuator token required"}\n';
-      }
-      proxy_pass http://127.0.0.1:3000;
-  }
-  ```
-* **Hasil Pengujian:**
-  * **Before:** `curl -X PUT -d "false"` menghasilkan `HTTP/1.1 200 OK` (Buzzer dimatikan).
-  * **After:** `curl -X PUT -d "false"` menghasilkan `HTTP/1.1 401 Unauthorized`.
+### 02. Pemindaian Port Awal (*Nmap Before*)
+**Konfigurasi / Perintah (CyberOps VM `192.168.14.100`):**
+```bash
+nmap -sV -p 22,80,2222,3000 192.168.14.5
+```
+**Output Screenshot:**
+![02 Nmap Scan Before](evidence/02_nmap_scan_before.png)
+
+**Penjelasan:** Kondisi awal sebelum hardening memperlihatkan port default SSH (`22/tcp`) dan layanan web (`80/tcp`) terbuka langsung tanpa filter firewall.
 
 ---
 
-### Kontrol 04: Server Banner Masking
-* **Tujuan:** Meminimalisasi celah fingerprinting versi software web server dari penyerang.
-* **Konfigurasi Nginx:**
-  ```nginx
-  server_tokens off;
-  ```
-* **Hasil Pengujian:**
-  * **Before:** Header memuat detail `Server: nginx/1.28.3 (Ubuntu)`.
-  * **After:** Header hanya memuat label umum `Server: nginx`.
+### 03. Pembaruan & Patching Sistem Operasi (*OS Patching*)
+**Konfigurasi / Perintah (Ubuntu Server `192.168.14.5`):**
+```bash
+sudo apt update && sudo apt upgrade -y
+```
+**Output Screenshot:**
+![03 OS Patch Update](evidence/03_os_patch_update.png)
+
+**Penjelasan:** Seluruh repositori dan paket Ubuntu Server 24.04 LTS telah diperbarui ke versi aman terbaru untuk menutup celah kerentanan sistem.
 
 ---
 
-### Kontrol 05: HTTP Security Headers
-* **Tujuan:** Melindungi dashboard monitoring sistem dari serangan umum peramban seperti clickjacking dan MIME-type confusion.
-* **Konfigurasi Nginx:**
-  ```nginx
-  add_header X-Frame-Options "DENY" always;
-  add_header X-Content-Type-Options "nosniff" always;
-  add_header X-XSS-Protection "1; mode=block" always;
-  add_header Referrer-Policy "no-referrer-when-downgrade" always;
-  ```
-* **Hasil Pengujian:**
-  * **Before:** Pemeriksaan header dengan curl menghasilkan output kosong.
-  * **After:** Seluruh header keamanan terkonfirmasi muncul pada respons `curl -I`.
+### 04. Audit Layanan & Penonaktifan Service Tidak Terpakai
+**Konfigurasi / Perintah (Ubuntu Server `192.168.14.5`):**
+```bash
+sudo systemctl disable --now avahi-daemon cups 2>/dev/null || true
+sudo ss -tulpn
+```
+**Output Screenshot:**
+![04 Service Audit](evidence/04_service_audit_ss.png)
+
+**Penjelasan:** Layanan yang tidak dibutuhkan (`avahi-daemon`, `cups`) telah dinonaktifkan sehingga hanya layanan esensial (`nginx`, `sshd`, dan backend lokal) yang aktif.
 
 ---
 
-## 3. Direktori Penyimpanan Bukti (Evidence Directory)
-Seluruh berkas tangkapan layar verifikasi tersimpan di dalam struktur repositori:
-* Bukti Kerentanan Awal: `docs/redteam/evidence/`
-* Bukti Pasca-Hardening: `docs/blueteam/evidence/`
+### 05. Penghapusan Akun Default (*User Audit*)
+**Konfigurasi / Perintah (Ubuntu Server `192.168.14.5`):**
+```bash
+sudo deluser --remove-home vboxuser
+awk -F: '$3 >= 1000 {print $1, $3, $6}' /etc/passwd
+```
+**Output Screenshot:**
+![05 User Audit](evidence/05_user_audit_passwd.png)
+
+**Penjelasan:** Akun default `vboxuser` telah dihapus permanen beserta direktori *home*-nya dan digantikan oleh akun administrator khusus `admin_pirotech`.
+
+---
+
+## Tahap 2: Pengamanan Akses SSH & Proteksi Fail2ban (Kategori A)
+
+### 06. Konfigurasi SSH Sebelum Hardening (*SSH Before*)
+**Konfigurasi / Perintah (Ubuntu Server `192.168.14.5`):**
+```bash
+grep -E "^#?(Port|PermitRootLogin|PasswordAuthentication|PubkeyAuthentication)" /etc/ssh/sshd_config
+```
+**Output Screenshot:**
+![06 SSH Config Before](evidence/06_ssh_config_before.png)
+
+**Penjelasan:** Konfigurasi `/etc/ssh/sshd_config` masih menggunakan pengaturan bawaan (`#Port 22`, `#PermitRootLogin`, dan login berbasis password masih aktif).
+
+---
+
+### 07. Konfigurasi SSH Setelah Hardening (*SSH After*)
+**Konfigurasi / Perintah:**
+```bash
+# CyberOps VM: Buat & kirim SSH Key
+ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa -N ""
+ssh-copy-id -i ~/.ssh/id_rsa.pub admin_pirotech@192.168.14.5
+```
+```text
+# Ubuntu Server: /etc/ssh/sshd_config
+Port 2222
+PermitRootLogin no
+PubkeyAuthentication yes
+PasswordAuthentication no
+PermitEmptyPasswords no
+LogLevel VERBOSE
+```
+```bash
+# Ubuntu Server: Terapkan konfigurasi & nonaktifkan ssh.socket
+sudo sshd -t
+sudo systemctl disable --now ssh.socket
+sudo systemctl enable --now ssh.service
+sudo systemctl restart ssh
+grep -E "^(Port|PermitRootLogin|PubkeyAuthentication|PasswordAuthentication|PermitEmptyPasswords)" /etc/ssh/sshd_config
+```
+**Output Screenshot:**
+![07 SSH Config After](evidence/07_ssh_config_after.png)
+
+**Penjelasan:** Port SSH dipindah ke `2222`, login `root` langsung dimatikan, autentikasi password dinonaktifkan, dan akses diwajibkan menggunakan *SSH Public Key*.
+
+---
+
+### 08. Pengujian Penolakan Login Ilegal SSH (*Failed Login Test*)
+**Konfigurasi / Perintah (CyberOps VM `192.168.14.100`):**
+```bash
+ssh -p 22 admin_pirotech@192.168.14.5
+ssh -p 2222 root@192.168.14.5
+ssh -p 2222 -o PubkeyAuthentication=no admin_pirotech@192.168.14.5
+```
+**Output Screenshot:**
+![08 SSH Login Failed After](evidence/08_ssh_login_failed_after.png)
+
+**Penjelasan:** Ketiga percobaan ditolak sesuai aturan: port `22` (`Connection refused`), login `root` pada port `2222` (`Permission denied (publickey)`), dan login tanpa SSH Key (`Permission denied (publickey)`).
+
+---
+
+### 09. Pemblokiran Otomatis Brute-Force dengan Fail2ban
+**Konfigurasi / Perintah:**
+```ini
+# /etc/fail2ban/filter.d/pirotech-ssh.conf
+[Definition]
+failregex = Connection closed by (?:authenticating|invalid) user .* <HOST> port \d+ \[preauth\]$
+            Failed .* for .* from <HOST> port \d+.*$
+            Disconnected from (?:authenticating|invalid) user .* <HOST> port \d+ \[preauth\]$
+ignoreregex =
+```
+```ini
+# /etc/fail2ban/jail.d/sshd-pirotech.conf
+[sshd]
+enabled = true
+port = 2222
+filter = pirotech-ssh
+backend = systemd
+journalmatch = _SYSTEMD_UNIT=ssh.service
+maxretry = 3
+findtime = 600
+bantime = 3600
+```
+```bash
+# CyberOps VM: Simulasi 4x gagal login
+for i in {1..4}; do ssh -p 2222 -o PubkeyAuthentication=no -o ConnectTimeout=2 root@192.168.14.5; done
+
+# Ubuntu Server: Cek status pemblokiran
+sudo fail2ban-client status sshd
+```
+**Output Screenshot:**
+![09 Fail2ban SSHD Banned](evidence/09_fail2ban_sshd_banned.png)
+
+**Penjelasan:** Custom filter Fail2ban berhasil membaca proses `sshd-session` Ubuntu 24.04 dan memblokir otomatis IP penyerang (`192.168.14.100`) setelah 3 kali gagal (`Currently banned: 1`).
+
+---
+
+## Tahap 3: Firewall Whitelist UFW & Verifikasi Port Akhir (Kategori B - Akhir)
+
+### 10. Konfigurasi Firewall UFW (*Whitelist Policy*)
+**Konfigurasi / Perintah (Ubuntu Server `192.168.14.5`):**
+```bash
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow 80/tcp comment 'Nginx HTTP Gateway'
+sudo ufw allow 2222/tcp comment 'Custom SSH Port'
+sudo ufw enable
+sudo ufw status verbose
+```
+**Output Screenshot:**
+![10 UFW Firewall Status](evidence/10_ufw_firewall_status.png)
+
+**Penjelasan:** UFW aktif dengan kebijakan default menolak seluruh trafik masuk (`deny incoming`) dan hanya mengizinkan port `80/tcp` serta `2222/tcp`.
+
+---
+
+### 11. Pemindaian Port Akhir (*Nmap After*)
+**Konfigurasi / Perintah (CyberOps VM `192.168.14.100`):**
+```bash
+nmap -Pn -sV -p 22,80,2222,3000 192.168.14.5
+```
+**Output Screenshot:**
+![11 Nmap Scan After](evidence/11_nmap_scan_after.png)
+
+**Penjelasan:** Setelah UFW aktif dan Adapter NAT dimatikan, port `22/tcp` dan `3000/tcp` berstatus `filtered` (tertutup), sedangkan hanya `80/tcp` dan `2222/tcp` yang berstatus `open`.
+
+---
+
+## Tahap 4: Hardening API Gateway, Least Privilege & Logging (Kategori C)
+
+### 12. Penyembunyian Server Banner (*Server Tokens Off*)
+**Konfigurasi / Perintah:**
+```nginx
+# /etc/nginx/nginx.conf (blok http)
+server_tokens off;
+```
+```bash
+# CyberOps VM: Verifikasi header
+curl -I [http://192.168.14.5/](http://192.168.14.5/)
+```
+**Output Screenshot:**
+![12 Hardening Server Banner After](evidence/12_hardening_server_banner_after.png)
+
+**Penjelasan:** Informasi versi Nginx tidak lagi ditampilkan pada header HTTP (`Server: nginx`), mengurangi risiko *fingerprinting* oleh penyerang.
+
+---
+
+### 13. Penerapan HTTP Security Headers
+**Konfigurasi / Perintah:**
+```nginx
+# /etc/nginx/sites-available/pirotech
+add_header X-Frame-Options "DENY" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-XSS-Protection "1; mode=block" always;
+add_header Referrer-Policy "no-referrer-when-downgrade" always;
+```
+```bash
+# CyberOps VM: Verifikasi header
+curl -I [http://192.168.14.5/](http://192.168.14.5/)
+```
+**Output Screenshot:**
+![13 Hardening Security Headers After](evidence/13_hardening_security_headers_after.png)
+
+**Penjelasan:** Seluruh *security headers* aktif pada respons HTTP untuk melindungi klien dari *clickjacking*, *XSS*, dan *MIME-sniffing*.
+
+---
+
+### 14. Pemblokiran Debug Endpoint (`/api/debug/` -> `403 Forbidden`)
+**Konfigurasi / Perintah:**
+```nginx
+# /etc/nginx/sites-available/pirotech
+location ^~ /api/debug/ {
+    return 403 '{"error": "Forbidden - Debug endpoints disabled in production"}\n';
+    add_header Content-Type application/json;
+}
+```
+```bash
+# CyberOps VM: Uji akses ulang
+curl -i [http://192.168.14.5/api/debug/env](http://192.168.14.5/api/debug/env)
+```
+**Output Screenshot:**
+![14 Hardening Env Leak After](evidence/14_hardening_env_leak_after.png)
+
+**Penjelasan:** Akses ke endpoint debug kini langsung diblokir oleh Nginx dengan respons `HTTP/1.1 403 Forbidden`.
+
+---
+
+### 15. Penerapan Rate Limiting pada Auth Endpoint (`429 Too Many Requests`)
+**Konfigurasi / Perintah:**
+```nginx
+# /etc/nginx/sites-available/pirotech
+limit_req_zone $binary_remote_addr zone=api_limit:10m rate=5r/s;
+
+location /api/auth/ {
+    limit_req zone=api_limit burst=5 nodelay;
+    limit_req_status 429;
+    proxy_pass [http://127.0.0.1:3000](http://127.0.0.1:3000);
+}
+```
+```bash
+# CyberOps VM: Uji spam request
+for i in {1..15}; do curl -s -o /dev/null -w "%{http_code}\n" [http://192.168.14.5/api/auth/login](http://192.168.14.5/api/auth/login); done
+```
+**Output Screenshot:**
+![15 Hardening Rate Limit After](evidence/15_hardening_ratelimit_after.png)
+
+**Penjelasan:** Permintaan berlebih yang melampaui batas `5 req/s` (`burst=5`) otomatis ditolak dengan status `HTTP 429 Too Many Requests`.
+
+---
+
+### 16. Proteksi Aktuator Buzzer dari Manipulasi Sepihak (`401 Unauthorized`)
+**Konfigurasi / Perintah:**
+```nginx
+# /etc/nginx/sites-available/pirotech
+location = /control/buzzer.json {
+    if ($request_method != GET) {
+        return 401 '{"error": "Unauthorized: actuator token required"}\n';
+    }
+    proxy_pass [http://127.0.0.1:3000](http://127.0.0.1:3000);
+}
+```
+```bash
+# CyberOps VM: Uji manipulasi PUT
+curl -i -X PUT -H "Content-Type: application/json" -d '{"status":"ON"}' [http://192.168.14.5/control/buzzer.json](http://192.168.14.5/control/buzzer.json)
+```
+**Output Screenshot:**
+![16 Hardening Buzzer Tamper After](evidence/16_hardening_buzzer_tamper_after.png)
+
+**Penjelasan:** Permintaan penulisan (`PUT`/`POST`) tanpa otorisasi ke endpoint aktuator `/control/buzzer.json` ditolak dengan status `HTTP 401 Unauthorized`.
+
+---
+
+### 17. Eksternalisasi Kredensial (`.env`) & Least Privilege File Permissions
+**Konfigurasi / Perintah (Ubuntu Server `192.168.14.5`):**
+```bash
+sudo tee /var/www/pirotech/.env > /dev/null << 'EOF'
+NODE_ENV=production
+PORT=3000
+FIREBASE_PROJECT_ID=pirotech-iot-prod
+ACTUATOR_SECRET_TOKEN=PiRoTech_SecToken_98a7f6d5e4c3b2a1
+EOF
+
+sudo chown -R admin_pirotech:www-data /var/www/pirotech
+sudo chmod -R 750 /var/www/pirotech
+sudo chmod 600 /var/www/pirotech/.env
+ls -la /var/www/pirotech
+```
+**Output Screenshot:**
+![17 Least Privilege and Env](evidence/17_least_privilege_and_env.png)
+
+**Penjelasan:** Token rahasia dipisahkan ke `/var/www/pirotech/.env` (tidak *hardcoded*), direktori dikunci `750` (`admin_pirotech:www-data`), dan file `.env` dikunci ketat `600` (`-rw-------`).
+
+---
+
+### 18. Pembatasan Ukuran Payload API Gateway (`HTTP 413`)
+**Konfigurasi / Perintah:**
+```nginx
+# /etc/nginx/sites-available/pirotech (di dalam blok server)
+client_max_body_size 100k;
+```
+```bash
+# CyberOps VM: Uji kirim payload 200KB
+dd if=/dev/zero of=payload_200k.bin bs=1K count=200
+curl -i -X POST --data-binary @payload_200k.bin [http://192.168.14.5/sensor_data.json](http://192.168.14.5/sensor_data.json)
+```
+**Output Screenshot:**
+![18 Hardening Payload Limit 413](evidence/18_hardening_payload_limit_413.png)
+
+**Penjelasan:** Pengiriman *payload* 200KB yang melebihi batas `100k` langsung ditolak oleh Nginx dengan status `HTTP/1.1 413 Request Entity Too Large`.
+
+---
+
+### 19. Pencatatan Log Aktivitas Mencurigakan (*Suspicious Activity Logging*)
+**Konfigurasi / Perintah:**
+```nginx
+# /etc/nginx/sites-available/pirotech (di dalam blok server)
+access_log /var/log/nginx/pirotech_access.log combined;
+error_log /var/log/nginx/pirotech_error.log warn;
+```
+```bash
+# Ubuntu Server: Tampilkan log akses
+sudo tail -n 15 /var/log/nginx/pirotech_access.log
+```
+**Output Screenshot:**
+![19 Nginx Suspicious Activity Log](evidence/19_nginx_suspicious_activity_log.png)
+
+**Penjelasan:** Seluruh aktivitas mencurigakan dari `192.168.14.100` (termasuk `POST` yang ditolak dengan kode `413`) terekam lengkap di `/var/log/nginx/pirotech_access.log`.

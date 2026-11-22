@@ -1,0 +1,26 @@
+# Hardened SSH Configuration - PiRoTech IoT Server (Ubuntu 24.04 LTS)
+# Path asli: /etc/ssh/sshd_config
+
+Port 2222
+AddressFamily inet
+ListenAddress 192.168.14.5
+
+# Authentication & Access Control
+PermitRootLogin no
+PubkeyAuthentication yes
+AuthorizedKeysFile .ssh/authorized_keys
+PasswordAuthentication no
+PermitEmptyPasswords no
+KbdInteractiveAuthentication no
+UsePAM yes
+
+# Logging & Session Hardening
+SyslogFacility AUTH
+LogLevel VERBOSE
+MaxAuthTries 3
+MaxSessions 2
+LoginGraceTime 30
+ClientAliveInterval 300
+ClientAliveCountMax 2
+X11Forwarding no
+AllowTcpForwarding no
