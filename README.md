@@ -86,7 +86,7 @@ Rencana detail skenario serangan dapat dilihat pada berkas [`docs/redteam/attack
 
 ## 🔄 Progres Fase 2: Eksekusi Purple Team Loop & Forensik SIEM (Minggu 9–13)
 
-Seluruh siklus **Purple Team Loop** (*Attack Execution $\rightarrow$ Security Onion SIEM/NIDS Detection $\rightarrow$ Containment & Remediation $\rightarrow$ Post-Mitigation Verification*) untuk ketiga skenario telah dieksekusi, direkam, dan divalidasi melalui korelasi log **Nginx Syslog**, **Zeek/Bro HTTP**, dan **Alert NIDS Snort** di Kibana (`192.168.14.50`):
+Seluruh siklus **Purple Team Loop** (*Attack Execution* → *Security Onion SIEM/NIDS Detection* → *Containment & Remediation* → *Post-Mitigation Verification*) untuk ketiga skenario telah dieksekusi, direkam, dan divalidasi melalui korelasi log **Nginx Syslog**, **Zeek/Bro HTTP**, dan **Alert NIDS Snort** di Kibana (`192.168.14.50`):
 
 | No | Skenario & Tahapan Purple Team Loop | Hasil Eksekusi & Indikator Forensik | Bukti Dokumentasi | Status |
 | :---: | :--- | :--- | :--- | :---: |
@@ -105,7 +105,7 @@ Seluruh siklus **Purple Team Loop** (*Attack Execution $\rightarrow$ Security On
 - [x] **Skrip Reset & Mitigasi Cepat Ubuntu Server (`~/mode_serang.sh` & `~/mode_kebal.sh`)**: Perpindahan instan antara profil konfigurasi rentan dan profil aman (`nginx` + `node.js`).
 - [x] **Skrip Eksekusi 3 Skenario Demo (`~/demo_s1.sh`, `~/demo_s2.sh`, `~/demo_s3.sh`)**: Pintasan eksekusi satu baris untuk kebutuhan *live demo* di kelas.
 
-> *Catatan kronologi lengkap, konfigurasi pertahanan, 8 bukti tangkapan layar terstruktur, dan log penyelesaian kendala (*troubleshooting*) tersedia di [`docs/purple-team-log.md`](docs/purple-team-log.md), sedangkan panduan teknis skrip dan langkah presentasi live demo tersedia di [`docs/live_demo_guide.md`](docs/live_demo_guide.md).*
+> *Catatan: Kronologi lengkap, konfigurasi pertahanan, 8 bukti tangkapan layar terstruktur, dan log penyelesaian kendala (troubleshooting) tersedia di [`docs/purple-team-log.md`](docs/purple-team-log.md), sedangkan panduan teknis skrip dan langkah presentasi live demo tersedia di [`docs/live_demo_guide.md`](docs/live_demo_guide.md).*
 
 ---
 
@@ -116,8 +116,8 @@ Seluruh siklus **Purple Team Loop** (*Attack Execution $\rightarrow$ Security On
 | **Purple Team Loop Log & Evidence** | [`docs/purple-team-log.md`](docs/purple-team-log.md) | Dokumentasi teknis lengkap Minggu 9–13 beserta 8 bukti tangkapan layar (`pt_01`–`pt_08`). | ✅ **Selesai** |
 | **Panduan Skrip & Live Demo** | [`docs/live_demo_guide.md`](docs/live_demo_guide.md) | Dokumentasi fungsi skrip otomatisasi VM dan alur eksekusi *live demo* saat presentasi. | ✅ **Selesai** |
 | **Incident Report Final (PDF)** | [`docs/final/incident_report.pdf`](docs/final/incident_report.pdf) | Laporan insiden & forensik digital terstruktur berstandar **NIST SP 800-61r2 & SP 800-86** (28 halaman). | ✅ **Selesai** |
-| **Video Demo Purple Team Loop** | [`docs/final/video_demo.mp4`](docs/final/video_demo.mp4) *(atau tautan Google Drive / YouTube Unlisted)* | Rekaman demonstrasi utuh siklus serangan, deteksi Security Onion, mitigasi, dan verifikasi (5–8 menit). | ⏳ **Dalam Penyusunan** |
-| **Slide Presentasi Final (PDF & PPTX)** | [`docs/presentation-final/slides.pdf`](docs/presentation-final/slides.pdf) & [`slides.pptx`](docs/presentation-final/slides.pptx) | Slide deck ringkasan proyek Fase 1–3 untuk sesi presentasi final (12 slide). | ✅ **Selesai** |
+| **Video Demo Purple Team Loop** | [Tautan Google Drive](https://drive.google.com/drive/folders/14I_mGyTl7rS5E-rn4XvzkioWNGtEzNQK?usp=sharing) · [`docs/final/video_demo.md`](docs/final/video_demo.md) | Rekaman demonstrasi utuh siklus serangan, deteksi Security Onion, mitigasi, dan verifikasi (diunggah via Google Drive karena ukuran berkas ~400 MB melebihi batas 100 MB GitHub). | ✅ **Selesai** |
+| **Slide Presentasi Final (PDF)** | [`docs/presentation-final/slides.pdf`](docs/presentation-final/slides.pdf) | Slide deck ringkasan proyek Fase 1–3 untuk sesi presentasi final (12 slide). | ✅ **Selesai** |
 
 ---
 
@@ -157,8 +157,7 @@ Seluruh siklus **Purple Team Loop** (*Attack Execution $\rightarrow$ Security On
     │   └── pt_08_s3_so_403_detection.png
     ├── final/
     │   ├── incident_report.pdf                        # Incident Report final NIST SP 800-61r2 & SP 800-86 (PDF)
-    │   └── video_demo.mp4                             # (Rencana) Video demo Purple Team Loop / tautan di README
+    │   └── video_demo.md                              # Tautan Google Drive & ringkasan video demo Purple Team Loop
     └── presentation-final/
-        ├── slides.pdf                                 # Slide presentasi final Fase 3 (PDF, 12 slide)
-        └── slides.pptx                                # Berkas sumber presentasi final Fase 3 (PPTX)
+        └── slides.pdf                                 # Slide presentasi final Fase 3 (PDF, 12 slide)
 ```

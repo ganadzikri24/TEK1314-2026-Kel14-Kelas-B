@@ -153,15 +153,15 @@ Ikuti urutan 5 tahap berikut secara berurutan saat mendemonstrasikan siklus *Pur
 
 | Tahap | VM Tempat Eksekusi | Perintah 1 Baris | Hasil Visual & Poin Penjelasan Presentasi |
 | :--- | :--- | :--- | :--- |
-| **1. Skenario 1: Serangan Berhasil** | **CyberOps VM** (`~`) | `./demo_s1.sh` | **Terminal:** Muncul `HTTP/1.1 200 OK`.<br>**Firefox Tab 1:** Kontrol buzzer berubah merah **`SILENT`**.<br>**Firefox Tab 2 (Kibana):** Tunggu $\pm 15$ detik, ketik filter `"buzzer.json" AND "PUT"` lalu klik **Refresh** untuk menunjukkan log serangan `200` terdeteksi di Nginx & Zeek. |
+| **1. Skenario 1: Serangan Berhasil** | **CyberOps VM** (`~`) | `./demo_s1.sh` | **Terminal:** Muncul `HTTP/1.1 200 OK`.<br>**Firefox Tab 1:** Kontrol buzzer berubah merah **`SILENT`**.<br>**Firefox Tab 2 (Kibana):** Tunggu ±15 detik, ketik filter `"buzzer.json" AND "PUT"` lalu klik **Refresh** untuk menunjukkan log serangan `200` terdeteksi di Nginx & Zeek. |
 | **2. Aktivasi Pertahanan** | **Ubuntu Server** (`~`) | `./mode_kebal.sh` | **Terminal:** Muncul `[AMAN] Pertahanan Nginx & Token Node.js aktif!`.<br>**Firefox Tab 1:** Kontrol buzzer kembali hijau **`AKTIF`** (sistem pulih). |
 | **3. Skenario 1: Verifikasi Blokir** | **CyberOps VM** (`~`) | `./demo_s1.sh` | **Terminal:** Serangan yang sama kini ditolak **`HTTP/1.1 401 Unauthorized`** (`Unauthorized: actuator token required`).<br>**Firefox Tab 1:** Kontrol buzzer tetap hijau **`AKTIF`**.<br>**Firefox Tab 2 (Kibana):** Ketik filter `"buzzer.json" AND "401"` lalu klik **Refresh** untuk menunjukkan penolakan tercatat di SIEM. |
-| **4. Skenario 2: DoS & Payload Flood** | **CyberOps VM** (`~`) | `./demo_s2.sh` | **Terminal:** Request awal lolos (`HTTP 200`) lalu tertahan **`HTTP 429`**, dan pengiriman payload 200KB ditolak **`HTTP/1.1 413 Request Entity Too Large`**.<br>**Firefox Tab 2 (Kibana):** Tunggu $\pm 15$ detik, ketik filter `"429" OR "413"` lalu klik **Refresh** untuk menunjukkan lonjakan histogram & log penolakan. |
+| **4. Skenario 2: DoS & Payload Flood** | **CyberOps VM** (`~`) | `./demo_s2.sh` | **Terminal:** Request awal lolos (`HTTP 200`) lalu tertahan **`HTTP 429`**, dan pengiriman payload 200KB ditolak **`HTTP/1.1 413 Request Entity Too Large`**.<br>**Firefox Tab 2 (Kibana):** Tunggu ±15 detik, ketik filter `"429" OR "413"` lalu klik **Refresh** untuk menunjukkan lonjakan histogram & log penolakan. |
 | **5. Skenario 3: Recon & SSH Brute-Force** | **CyberOps VM** (`~`) | `./demo_s3.sh` | **Terminal:** `nmap` menunjukkan port `22` & `3000` **`filtered`** (UFW), `/api/debug/env` ditolak **`HTTP/1.1 403 Forbidden`**, dan SSH port `2222` terblokir Fail2ban pada percobaan ke-4.<br>**Firefox Tab 2 (Kibana):** Ketik `"403" AND "debug"` (terlihat log Zeek + alert Snort `GPL WEB_SERVER 403 Forbidden`) lalu `"2222" AND "192.168.14.5"` untuk menunjukkan deteksi koneksi SSH berulang. |
 
 ---
 
-## 4. Prosedur Reset Cepat Jika Perlu Mengulang Reset
+## 4. Prosedur Reset Cepat Jika Perlu Mengulang Demo
 
 Apabila Anda perlu mengulang simulasi dari awal (misalnya saat latihan sebelum tampil atau jika diminta mengulang salah satu tahap saat sesi tanya jawab):
 

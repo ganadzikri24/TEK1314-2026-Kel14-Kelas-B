@@ -202,7 +202,7 @@ Skenario ini menguji pertahanan perimeter dan layanan autentikasi melalui tiga v
 
 | Panel / Komponen Sistem | Observasi Teknis & Hasil Eksekusi |
 | :--- | :--- |
-| **Wireshark (`enp0s3`)** | Filter `ip.addr == 192.168.14.5 && (tcp.port == 2222 \|\| tcp.port == 22 \|\| tcp.port == 3000 \|\| http.response.code == 403)` merekam pertukaran TCP berulang pada port `2222` (`52254` $\leftrightarrow$ `2222`), sedangkan panel *Packet Details* (`Frame 438`) menunjukkan paket *probe* `TCP SYN` menuju `Dst Port: 22` yang dijatuhkan oleh firewall. |
+| **Wireshark (`enp0s3`)** | Filter `ip.addr == 192.168.14.5 && (tcp.port == 2222 \|\| tcp.port == 22 \|\| tcp.port == 3000 \|\| http.response.code == 403)` merekam pertukaran TCP berulang pada port `2222` (`52254` ↔ `2222`), sedangkan panel *Packet Details* (`Frame 438`) menunjukkan paket *probe* `TCP SYN` menuju `Dst Port: 22` yang dijatuhkan oleh firewall. |
 | **Terminal CyberOps — Hasil Nmap 7.80** | Port `22/tcp` (`ssh`) dan `3000/tcp` (`ppp`/Node.js internal) berstatus **`filtered`** oleh firewall UFW; hanya `80/tcp` (`nginx 1.28.3`) dan `2222/tcp` (`OpenSSH 10.2p1`) yang berstatus `open`. |
 | **Terminal CyberOps — Endpoint Debug** | Permintaan ke `/api/debug/env` langsung ditolak oleh Nginx dengan **`HTTP/1.1 403 Forbidden`** (`Content-Length: 64`). |
 | **Terminal CyberOps — SSH Brute-Force** | Percobaan koneksi SSH ke port `2222` ditolak (`Permission denied (publickey)`) sebelum akhirnya IP sumber diblokir oleh *jail* `sshd` Fail2ban pada percobaan ke-4. |

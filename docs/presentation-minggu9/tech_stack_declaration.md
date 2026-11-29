@@ -1,6 +1,6 @@
 # Deklarasi Tech Stack & Replikasi Sistem (Target Node) – Kelompok 14
 
-**Proyek IoT:** PiRoTech (*Sistem Monitoring, Analisis, dan Kendali Reaktor Pirolisis Sampah Plastik Berbasis IoT & Cloud Web*)
+**Proyek IoT:** PiRoTech (*Sistem Monitoring, Analisis, dan Kendali Reaktor Pirolisis Sampah Plastik Berbasis IoT & Cloud Web*)  
 **Lokasi Implementasi Asli:** Fasilitas Pengolahan Sampah Kelurahan Mulyaharja, Kota Bogor (Sekolah Vokasi IPB University)
 
 ---

@@ -3,7 +3,7 @@
 **Target Sistem:** Ubuntu Server 24.04 LTS (`192.168.14.5/24`)  
 **Testing / Audit VM:** CyberOps Workstation (`192.168.14.100/24`)  
 **Segmen Jaringan:** VirtualBox Host-Only (`192.168.14.0/24` — Terisolasi penuh, Adapter NAT dimatikan)  
-**Status Keseluruhan:** **100% Terpenuhi (Kategori A, B, dan C — 13 Kelompok Kontrol $\equiv$ 17 Sub-Kontrol: 16 Verified + 1 N/A)**
+**Status Keseluruhan:** **100% Terpenuhi (Kategori A, B, dan C — 13 Kelompok Kontrol = 17 Sub-Kontrol: 16 Verified + 1 N/A)**
 
 ---
 
@@ -13,7 +13,7 @@
 | :--- | :--- | :--- | :---: | :--- |
 | **A. Access & Auth** | Nonaktifkan login root langsung | `PermitRootLogin no` di `/etc/ssh/sshd_config` | ✅ Selesai | `06`, `07`, `08` |
 | **A. Access & Auth** | SSH Key-based Auth (disable password) | `PubkeyAuthentication yes`, `PasswordAuthentication no`, `PermitEmptyPasswords no` (RSA 4096-bit) | ✅ Selesai | `06`, `07`, `08` |
-| **A. Access & Auth** | Ganti port default SSH | Port `22` -> `2222`, nonaktifkan `ssh.socket`, aktifkan `ssh.service` | ✅ Selesai | `06`, `07`, `08` |
+| **A. Access & Auth** | Ganti port default SSH | Port `22` → `2222`, nonaktifkan `ssh.socket`, aktifkan `ssh.service` | ✅ Selesai | `06`, `07`, `08` |
 | **A. Access & Auth** | Fail2ban / Rate-limit percobaan login | Custom filter `pirotech-ssh` (`sshd-session`), `maxretry = 3`, `bantime = 3600` *(baseline; `600` saat demo Fase 2)* | ✅ Selesai | `09` |
 | **A. Access & Auth** | MFA pada dashboard monitoring | *Headless REST API Gateway tanpa portal login web/SSO terpisah* | ➖ N/A | — |
 | **B. Service & Surface** | Nonaktifkan service/port tidak terpakai | Audit `ss -tulpn`, matikan `avahi-daemon` & `cups`, matikan Adapter NAT | ✅ Selesai | `01`, `04` |
@@ -21,15 +21,15 @@
 | **B. Service & Surface** | Update & patch OS/paket ke versi aman | `sudo apt update && sudo apt upgrade -y` | ✅ Selesai | `03` |
 | **B. Service & Surface** | Hapus akun/kredensial default | Hapus `vboxuser` (`deluser --remove-home`), diganti `admin_pirotech` | ✅ Selesai | `05` |
 | **C. Data & App** | Kredensial tidak *hardcoded* (env/secrets) | Pemisahan token rahasia ke `/var/www/pirotech/.env` | ✅ Selesai | `17` |
-| **C. Data & App** | Validasi input & proteksi API Gateway | `server_tokens off`, Security Headers, `/api/debug/` (`403`), `/api/auth/` rate-limit (`429`), `/control/buzzer.json` (tolak `PUT` tanpa header sah `X-Actuator-Token` -> `401` + `ENFORCE_ACTUATOR_TOKEN=true` di `server.js`), `client_max_body_size 100k` *(diperketat `10k` di Fase 2)* -> `413` | ✅ Selesai | `12`, `13`, `14`, `15`, `16`, `18` |
+| **C. Data & App** | Validasi input & proteksi API Gateway | `server_tokens off`, Security Headers, `/api/debug/` (`403`), `/api/auth/` rate-limit (`429`), `/control/buzzer.json` (tolak `PUT` tanpa header sah `X-Actuator-Token` → `401` + `ENFORCE_ACTUATOR_TOKEN=true` di `server.js`), `client_max_body_size 100k` *(diperketat `10k` di Fase 2)* → `413` | ✅ Selesai | `12`, `13`, `14`, `15`, `16`, `18` |
 | **C. Data & App** | Least privilege pada sistem/aplikasi | Kepemilikan `admin_pirotech:www-data`, folder `chmod 750`, `.env` `chmod 600` *(tanpa RDBMS lokal)* | ✅ Selesai | `17` |
 | **C. Data & App** | Logging aktivitas mencurigakan aktif | `pirotech_access.log` (`combined`), `pirotech_error.log` (`warn`), penerusan Syslog UDP `514`, & SSH `LogLevel VERBOSE` | ✅ Selesai | `19` |
 
-> **Pemetaan Jumlah Kontrol (13 Kelompok Kontrol $\leftrightarrow$ 17 Sub-Kontrol pada `incident_report.pdf`):**  
+> **Pemetaan Jumlah Kontrol (13 Kelompok Kontrol ↔ 17 Sub-Kontrol pada `incident_report.pdf`):**  
 > Ke-**13 poin kelompok kontrol** pada tabel di atas (`12 Selesai + 1 N/A`, dibuktikan oleh 19 tangkapan layar) merupakan pengelompokan tematik dari **17 sub-kontrol keamanan terverifikasi** (`16 Verified + 1 N/A` untuk MFA Dashboard) yang dijabarkan pada `README.md` serta **Tabel 3.1–3.3 `docs/final/incident_report.pdf`**:
-> - **Kategori A (5 kelompok $\rightarrow$ 5 sub-kontrol `#1`–`#5`):** `4 Verified` + `1 N/A` (*MFA Dashboard*).
-> - **Kategori B (4 kelompok $\rightarrow$ 4 sub-kontrol `#6`–`#9`):** `4 Verified` (*OS Patch & Update*, *Service Audit & Isolasi*, *Default Account Cleanup*, *Firewall UFW Whitelist*).
-> - **Kategori C (4 kelompok $\rightarrow$ 8 sub-kontrol `#10`–`#17`):** Kelompok *Kredensial tidak hardcoded* & *Least privilege* dipetakan ke **`#10` Secrets & Least Privilege**; kelompok *Validasi input & proteksi API Gateway* dirinci menjadi 6 sub-kontrol (**`#11` Payload Size Limit**, **`#13` Debug Route Blocking**, **`#14` API Rate Limiting**, **`#15` Actuator Protection**, **`#16` Server Banner Masking**, dan **`#17` HTTP Security Headers**); serta kelompok *Logging aktivitas mencurigakan* dipetakan ke **`#12` Suspicious Logging**.
+> - **Kategori A (5 kelompok → 5 sub-kontrol `#1`–`#5`):** `4 Verified` + `1 N/A` (*MFA Dashboard*).
+> - **Kategori B (4 kelompok → 4 sub-kontrol `#6`–`#9`):** `4 Verified` (*OS Patch & Update*, *Service Audit & Isolasi*, *Default Account Cleanup*, *Firewall UFW Whitelist*).
+> - **Kategori C (4 kelompok → 8 sub-kontrol `#10`–`#17`):** Kelompok *Kredensial tidak hardcoded* & *Least privilege* dipetakan ke **`#10` Secrets & Least Privilege**; kelompok *Validasi input & proteksi API Gateway* dirinci menjadi 6 sub-kontrol (**`#11` Payload Size Limit**, **`#13` Debug Route Blocking**, **`#14` API Rate Limiting**, **`#15` Actuator Protection**, **`#16` Server Banner Masking**, dan **`#17` HTTP Security Headers**); serta kelompok *Logging aktivitas mencurigakan* dipetakan ke **`#12` Suspicious Logging**.
 
 ---
 
@@ -262,7 +262,7 @@ curl -I http://192.168.14.5/
 
 ---
 
-### 14. Pemblokiran Debug Endpoint (`/api/debug/` -> `403 Forbidden`)
+### 14. Pemblokiran Debug Endpoint (`/api/debug/` → `403 Forbidden`)
 **Konfigurasi / Perintah:**
 ```nginx
 # /etc/nginx/sites-available/pirotech
