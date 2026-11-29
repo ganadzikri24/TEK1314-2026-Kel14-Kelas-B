@@ -98,7 +98,7 @@ curl -i -X PUT -H "Content-Type: application/json" -d 'false' http://192.168.14.
 
 ##### Gambar 1.1 — Eksploitasi Manipulasi Aktuator Buzzer Berhasil (`HTTP 200 OK` & Status `SILENT`)
 
-![Gambar 1.1 — Eksploitasi Manipulasi Aktuator Buzzer Berhasil](purple-team-evidence/pt_01_s1_attack_success.jpg)
+![Gambar 1.1 — Eksploitasi Manipulasi Aktuator Buzzer Berhasil](purple-team-evidence/pt_01_s1_attack_success.png)
 
 | Panel / Komponen Sistem | Observasi Teknis & Hasil Eksekusi |
 | :--- | :--- |
@@ -115,7 +115,7 @@ Paket transaksi jaringan diindeks ke dalam indeks `seconion:logstash-import-2026
 
 ##### Gambar 1.2 — Korelasi Log Serangan `PUT /control/buzzer.json` (`Status 200`) pada Kibana
 
-![Gambar 1.2 — Korelasi Log Serangan PUT pada Kibana](purple-team-evidence/pt_02_s1_so_detection.jpg)
+![Gambar 1.2 — Korelasi Log Serangan PUT pada Kibana](purple-team-evidence/pt_02_s1_so_detection.png)
 
 | Sumber Log di Kibana (`13:10:56`) | Rincian Field & Indikator Forensik |
 | :--- | :--- |
@@ -130,7 +130,7 @@ Tim Blue Team mengaktifkan aturan validasi header `X-Actuator-Token` pada Nginx 
 
 ##### Gambar 1.3 — Verifikasi Penolakan Eksploitasi Ulang (`HTTP 401 Unauthorized` & Buzzer `AKTIF`)
 
-![Gambar 1.3 — Verifikasi Penolakan Eksploitasi Ulang](purple-team-evidence/pt_03_s1_verified_blocked.jpg)
+![Gambar 1.3 — Verifikasi Penolakan Eksploitasi Ulang](purple-team-evidence/pt_03_s1_verified_blocked.png)
 
 | Panel / Komponen Sistem | Observasi Teknis & Hasil Eksekusi |
 | :--- | :--- |
@@ -140,7 +140,7 @@ Tim Blue Team mengaktifkan aturan validasi header `X-Actuator-Token` pada Nginx 
 
 ##### Gambar 1.4 — Deteksi Upaya Manipulasi Terblokir (`Status 401`) pada Kibana
 
-![Gambar 1.4 — Deteksi Upaya Manipulasi Terblokir pada Kibana](purple-team-evidence/pt_04_s1_so_blocked_detection.jpg)
+![Gambar 1.4 — Deteksi Upaya Manipulasi Terblokir pada Kibana](purple-team-evidence/pt_04_s1_so_blocked_detection.png)
 
 | Sumber Log di Kibana (`13:16:14`) | Rincian Field & Indikator Forensik |
 | :--- | :--- |
@@ -160,7 +160,7 @@ Skenario ini menguji efektivitas pembatasan lalu lintas pada gerbang Nginx (`ngi
 
 ##### Gambar 2.1 — Pemblokiran Serangan HTTP Flood (`HTTP 429`) dan Payload Flooding (`HTTP 413`)
 
-![Gambar 2.1 — Pemblokiran Serangan HTTP Flood dan Payload Flooding](purple-team-evidence/pt_05_s2_dos_flood_blocked.jpg)
+![Gambar 2.1 — Pemblokiran Serangan HTTP Flood dan Payload Flooding](purple-team-evidence/pt_05_s2_dos_flood_blocked.png)
 
 | Panel / Komponen Sistem | Observasi Teknis & Hasil Eksekusi |
 | :--- | :--- |
@@ -176,7 +176,7 @@ Analis menyaring seluruh penolakan serangan DoS menggunakan query `"429" OR "413
 
 ##### Gambar 2.2 — Deteksi Lonjakan Anomali `HTTP 429` dan `HTTP 413` pada Kibana
 
-![Gambar 2.2 — Deteksi Lonjakan Anomali 429 dan 413 pada Kibana](purple-team-evidence/pt_06_s2_so_dos_detection.jpg)
+![Gambar 2.2 — Deteksi Lonjakan Anomali 429 dan 413 pada Kibana](purple-team-evidence/pt_06_s2_so_dos_detection.png)
 
 | Komponen Tampilan Kibana | Rincian Field & Indikator Forensik |
 | :--- | :--- |
@@ -198,7 +198,7 @@ Skenario ini menguji pertahanan perimeter dan layanan autentikasi melalui tiga v
 
 ##### Gambar 3.1 — Hasil Pemindaian `Nmap`, Penolakan `HTTP 403`, dan Blokir SSH Port `2222`
 
-![Gambar 3.1 — Hasil Pemindaian Nmap, Penolakan HTTP 403, dan Blokir SSH](purple-team-evidence/pt_07_s3_recon_bruteforce_blocked.jpg)
+![Gambar 3.1 — Hasil Pemindaian Nmap, Penolakan HTTP 403, dan Blokir SSH](purple-team-evidence/pt_07_s3_recon_bruteforce_blocked.png)
 
 | Panel / Komponen Sistem | Observasi Teknis & Hasil Eksekusi |
 | :--- | :--- |
@@ -215,7 +215,7 @@ Upaya pengintaian endpoint `/api/debug/env` terdeteksi secara berlapis oleh log 
 
 ##### Gambar 3.2 — Korelasi Log `HTTP 403` dan Alert Snort `GPL WEB_SERVER 403 Forbidden` pada Kibana
 
-![Gambar 3.2 — Korelasi Log HTTP 403 dan Alert Snort pada Kibana](purple-team-evidence/pt_08_s3_so_403_detection.jpg)
+![Gambar 3.2 — Korelasi Log HTTP 403 dan Alert Snort pada Kibana](purple-team-evidence/pt_08_s3_so_403_detection.png)
 
 | Sumber Log di Kibana (`15:01:55`) | Rincian Field & Indikator Forensik |
 | :--- | :--- |
