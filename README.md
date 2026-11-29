@@ -14,27 +14,27 @@ Proyek ini mensimulasikan lingkungan keamanan siber terpadu pada jaringan lab te
 
 | Entitas | Peran | Alamat IP | Deskripsi Sistem & Peran |
 | :--- | :--- | :--- | :--- |
-| **Defender Node** | Target / Gateway | `192.168.14.5` | **Ubuntu Server 24.04 LTS** yang menjalankan Nginx Reverse Proxy, backend API Node.js/Express (`server.js` di port internal `3000`), OpenSSH (port `2222`), UFW, dan Fail2ban. Adapter NAT dimatikan untuk isolasi penuh. |
-| **Attacker Node** | Red Team | `192.168.14.100` | **CyberOps Lab Workstation** yang digunakan untuk melakukan *reconnaissance* (Nmap), uji *brute-force* SSH, *endpoint fuzzing*, *rate limit abuse*, *payload flooding*, serta *actuator tampering*. |
-| **Monitoring Node** | Blue Team / SIEM | `192.168.14.50` | **Security Onion (Zeek, Suricata, Wazuh/Kibana)** untuk mendeteksi anomali lalu lintas HTTP, inspeksi paket, dan analisis log audit terpusat. |
-| **IoT Node** | Edge Device Simulator | *Localhost/Host* | Simulator Python ESP32 yang mengirimkan metrik suhu (100°C–200°C) dan tekanan reaktor secara berkala via HTTP/JSON. |
+| **Defender Node** | Target / Gateway | `192.168.14.5` | **Ubuntu Server 24.04 LTS** yang menjalankan **Nginx Reverse Proxy (`1.28.3`)**, backend API **Node.js/Express (`server.js` di loopback `127.0.0.1:3000`)**, **OpenSSH (`10.2p1`, port `2222`)**, UFW, dan Fail2ban. Adapter NAT dimatikan untuk isolasi penuh. |
+| **Attacker Node** | Red Team | `192.168.14.100` | **CyberOps Lab Workstation** (`enp0s3`) yang digunakan untuk melakukan *reconnaissance* (Nmap `7.80`), pengujian kebocoran debug (`/api/debug/env`), uji *brute-force* SSH, *rate limit abuse*, *payload flooding*, *actuator tampering*, serta akuisisi `.pcap` (`tcpdump`/Wireshark). |
+| **Monitoring Node** | Blue Team / SIEM | `192.168.14.50` | **Security Onion (Zeek/Bro, Snort NIDS, Elasticsearch, Kibana, Squert — *Import Mode*)** untuk mendeteksi anomali lalu lintas HTTP, inspeksi paket, korelasi alert intrusi, dan analisis log audit terpusat. |
+| **IoT Node** | Edge Device Simulator | *Localhost/Host* | Simulator Python (`esp32_simulator.py`) yang mengirimkan metrik suhu (`100°C–200°C`) dan tekanan reaktor secara berkala via HTTP/JSON. |
 
 ---
 
 ## 🛠️ Pemetaan Tumpukan Teknologi (Tech Stack)
 
 - **Edge IoT Simulator**: Skrip Python (`esp32_simulator.py`) mengemulasikan mikrokontroler ESP32 mengirim data telemetri pirolisis plastik ke endpoint gateway.
-- **API Gateway & Reverse Proxy**: **Nginx 1.28.x** (validasi header, masking banner, rate-limiting, pembatasan ukuran payload, pemblokiran rute terlarang, dan *custom audit logging*).
-- **System & Network Security**: **OpenSSH** (Key-based Auth RSA 4096-bit, Custom Port `2222`), **UFW Firewall** (*whitelist policy*), dan **Fail2ban** (*custom filter* `sshd-session` untuk Ubuntu 24.04).
-- **Application Backend**: **Node.js + Express** (port internal `3000`) yang memproses logika autentikasi, status aktuator buzzer, dan integrasi data dengan kredensial terisolasi di `.env`.
-- **Database & Cloud Storage**: Replika lokal **Firebase Realtime Database (RTDB)** untuk sinkronisasi telemetri ke antarmuka Web dan Mobile (Android) Client.
-- **Testing & Exploitation Tools**: cURL, Python Requests, Nmap, dan Wfuzz dari VM CyberOps.
+- **API Gateway & Reverse Proxy**: **Nginx 1.28.3** (validasi header, masking banner, rate-limiting, pembatasan ukuran payload, pemblokiran rute terlarang, validasi `X-Actuator-Token`, dan *custom audit logging* + Syslog UDP `514`).
+- **System & Network Security**: **OpenSSH `10.2p1`** (Key-based Auth RSA 4096-bit, Custom Port `2222`), **UFW Firewall** (*whitelist policy*), dan **Fail2ban** (*custom filter* `pirotech-ssh` untuk `sshd-session` Ubuntu 24.04).
+- **Application Backend**: **Node.js + Express (`server.js`)** pada loopback `127.0.0.1:3000` yang memproses logika autentikasi, status aktuator **`Silent Buzzer`** (`ENFORCE_ACTUATOR_TOKEN=true`), dan integrasi data dengan kredensial terisolasi di `.env` (`chmod 600`).
+- **Database & Cloud Storage**: Replika lokal **JSON / Firebase Realtime Database (RTDB)** (*state* JSON pada `server.js` dan rancangan skema emulator RTDB/Auth) untuk sinkronisasi telemetri ke antarmuka Web Dashboard.
+- **Testing & Exploitation Tools**: `cURL` (`7.81.0`), Python, `Nmap` (`7.80`), OpenSSH client, `tcpdump`, dan Wireshark dari CyberOps VM.
 
 ---
 
 ## 🚀 Progres Fase 1: Implementasi Kontrol Hardening (Blue Team)
 
-Seluruh kontrol keamanan pada **Kategori A (Access & Authentication)**, **Kategori B (Service & Attack Surface)**, dan **Kategori C (Data & Application)** telah diterapkan pada Ubuntu Server (`192.168.14.5`) serta divalidasi melalui pengujian *Before vs After* dari Attacker VM (`192.168.14.100`):
+Seluruh **17 sub-kontrol keamanan terverifikasi** (`16 Verified + 1 N/A` untuk MFA Dashboard, selaras dengan **Tabel 3.1–3.3 `docs/final/incident_report.pdf`**) pada **Kategori A (Access & Authentication)**, **Kategori B (Service & Attack Surface)**, dan **Kategori C (Data & Application)** telah diterapkan pada Ubuntu Server (`192.168.14.5`) serta divalidasi melalui pengujian *Before vs After* dari Attacker VM (`192.168.14.100`). Ke-17 sub-kontrol tersebut merupakan penjabaran rinci dari **13 poin kelompok kontrol** (`12 Selesai + 1 N/A`) pada [`docs/blueteam/hardening_checklist.md`](docs/blueteam/hardening_checklist.md):
 
 ### A. Access & Authentication
 
@@ -43,7 +43,7 @@ Seluruh kontrol keamanan pada **Kategori A (Access & Authentication)**, **Katego
 | **1** | **Disable Root Login** | `#PermitRootLogin` masih default, berisiko dieksploitasi langsung. | `PermitRootLogin no` aktif; percobaan login `root` ditolak **`Permission denied (publickey)`**. | ✅ **Verified** |
 | **2** | **SSH Key-Based Auth** | Autentikasi berbasis password masih diizinkan. | `PubkeyAuthentication yes` & `PasswordAuthentication no` (RSA 4096-bit); login tanpa key ditolak. | ✅ **Verified** |
 | **3** | **Custom SSH Port** | Layanan SSH berjalan di port default `22/tcp`. | Dipindah ke port **`2222/tcp`** (`ssh.socket` dimatikan); akses port `22` menghasilkan `Connection refused`. | ✅ **Verified** |
-| **4** | **Fail2ban Brute-Force** | Tidak ada pemblokiran otomatis terhadap percobaan login gagal berulang. | Custom filter `pirotech-ssh` (`sshd-session`, `maxretry=3`, `bantime=3600`); IP `192.168.14.100` otomatis ter-ban (**`Currently banned: 1`**). | ✅ **Verified** |
+| **4** | **Fail2ban Brute-Force** | Tidak ada pemblokiran otomatis terhadap percobaan login gagal berulang. | Custom filter `pirotech-ssh` (`sshd-session`, `maxretry=3`, `bantime=3600` baseline / `600` saat demo Fase 2); IP `192.168.14.100` otomatis ter-ban (**`Currently banned: 1`**). | ✅ **Verified** |
 | **5** | **MFA Dashboard** | — | **N/A** (*Replika lab berjalan sebagai Headless REST API Gateway tanpa portal login web/SSO*). | ➖ **N/A** |
 
 ### B. Service & Attack Surface
@@ -60,25 +60,25 @@ Seluruh kontrol keamanan pada **Kategori A (Access & Authentication)**, **Katego
 | No | Kontrol Keamanan | Celah Sebelum Hardening (*Before*) | Hasil Setelah Hardening (*After*) | Status |
 | :---: | :--- | :--- | :--- | :---: |
 | **10** | **Secrets & Least Privilege** | Kredensial berisiko *hardcoded* dan hak akses folder terlalu longgar. | Token dipisahkan ke `/var/www/pirotech/.env` (`chmod 600`), folder proyek `chmod 750` (`admin_pirotech:www-data`). | ✅ **Verified** |
-| **11** | **Payload Size Limit** | Endpoint menerima ukuran payload tanpa batas (rentan *payload flooding*). | Dibatasi `client_max_body_size 100k;`; uji kirim payload 200KB ditolak **`HTTP 413 Request Entity Too Large`**. | ✅ **Verified** |
-| **12** | **Suspicious Logging** | Belum ada pemisahan log audit khusus untuk aktivitas anomali API. | Aktifkan `pirotech_access.log` (`combined`), `pirotech_error.log` (`warn`), & SSH `LogLevel VERBOSE`. | ✅ **Verified** |
+| **11** | **Payload Size Limit** | Endpoint menerima ukuran payload tanpa batas (rentan *payload flooding*). | Dibatasi `client_max_body_size 100k;` *(diperketat `10k` pada profil aman Fase 2)*; uji kirim payload 200KB ditolak **`HTTP 413 Request Entity Too Large`**. | ✅ **Verified** |
+| **12** | **Suspicious Logging** | Belum ada pemisahan log audit khusus untuk aktivitas anomali API. | Aktifkan `pirotech_access.log` (`combined`), `pirotech_error.log` (`warn`), penerusan Syslog UDP `514` ke SIEM, & SSH `LogLevel VERBOSE`. | ✅ **Verified** |
 | **13** | **Debug Route Blocking** | `/api/debug/env` membocorkan konfigurasi dan variabel sistem (`HTTP 200 OK`). | Akses ditutup total dengan respons eksplisit **`HTTP 403 Forbidden`**. | ✅ **Verified** |
 | **14** | **API Rate Limiting** | Endpoint `/api/auth/` rentan serangan *brute-force* / enumerasi tanpa batas. | Dibatasi zona `5r/s` (`burst=5`). Permintaan berlebih langsung ditolak **`HTTP 429 Too Many Requests`**. | ✅ **Verified** |
-| **15** | **Actuator Protection** | Penyerang dapat mematikan buzzer reaktor via metode `PUT` (`HTTP 200 OK`). | Metode selain `GET` tanpa token otorisasi ditolak dengan **`HTTP 401 Unauthorized`**. | ✅ **Verified** |
-| **16** | **Server Banner Masking** | Header respons membocorkan versi detail (`Server: nginx/1.28.3 (Ubuntu)`). | Versi dan identitas OS disembunyikan menjadi **`Server: nginx`** (`server_tokens off`). | ✅ **Verified** |
+| **15** | **Actuator Protection** | Penyerang dapat mematikan buzzer reaktor via metode `PUT` tanpa token (`HTTP 200 OK`). | Penolakan metode mutasi `PUT` pada `/control/buzzer.json` tanpa header autentikasi sah `X-Actuator-Token` (**`HTTP 401 Unauthorized`**) pada Nginx (`pirotech_nginx_safe.conf`), diperkuat dengan `ENFORCE_ACTUATOR_TOKEN=true` pada backend Node.js (`server.js`). | ✅ **Verified** |
+| **16** | **Server Banner Masking** | Header respons membocorkan versi detail (`Server: nginx/1.28.3 (Ubuntu)`). | Versi dan identitas OS disembunyikan menjadi **`Server: nginx`** (`server_tokens off` pada baseline Fase 1). | ✅ **Verified** |
 | **17** | **HTTP Security Headers** | Header pengaman web standar tidak ditemukan pada respons server. | Terpasang `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `X-XSS-Protection`, dan `Referrer-Policy`. | ✅ **Verified** |
 
-> *Seluruh bukti tangkapan layar beserta perintah konfigurasi lengkap tersusun rapi di [`docs/redteam/README.md`](docs/redteam/README.md) (5 bukti Before) dan [`docs/blueteam/hardening_checklist.md`](docs/blueteam/hardening_checklist.md) (19 bukti Hardening & After).*
+> *Catatan Pemetaan & Bukti: Ke-17 sub-kontrol di atas (`16 Verified + 1 N/A`) merupakan penguraian dari **13 poin kelompok kontrol** di [`docs/blueteam/hardening_checklist.md`](docs/blueteam/hardening_checklist.md) (di mana kelompok "Validasi input & proteksi API Gateway" mencakup 6 sub-kontrol API/Nginx). Seluruh bukti tangkapan layar beserta perintah lengkap tersusun di [`docs/redteam/vulnerability_report.md`](docs/redteam/vulnerability_report.md) (5 bukti Before) dan [`docs/blueteam/hardening_checklist.md`](docs/blueteam/hardening_checklist.md) (19 bukti Hardening & After).*
 
 ---
 
 ## 🎯 Rencana Skenario Serangan Fase 2 (Red Team Attack Plan)
 
-Pada Fase 2, pengujian akan diperdalam melalui tiga skenario utama:
+Pada Fase 2, pengujian diperdalam melalui tiga skenario utama:
 
-1. **Skenario 1 — Actuator Tampering & Authorization Bypass**: Menguji celah kontrol aktuator keselamatan reaktor pirolisis (buzzer & heater) untuk mensimulasikan sabotase operasional.
-2. **Skenario 2 — Application-Layer DoS & Resource Exhaustion**: Melancarkan banjir permintaan (*stress-testing*) pada rute telemetri dan autentikasi untuk memverifikasi keandalan konfigurasi Nginx *burst handling*.
-3. **Skenario 3 — API Reconnaissance & Information Disclosure**: Melakukan pemindaian otomatis terhadap endpoint internal, rute pengujian (*staging/debug*), serta analisis kebocoran header.
+1. **Skenario 1 — Actuator Tampering & Authorization Bypass**: Menguji celah kontrol aktuator keselamatan reaktor pirolisis (**`Silent Buzzer (/control/buzzer.json)`**) untuk mensimulasikan sabotase operasional.
+2. **Skenario 2 — Application-Layer DoS & Resource Exhaustion**: Melancarkan banjir permintaan (*stress-testing* 15× request ke `/api/auth/lookup`) dan pengiriman payload berukuran besar (`200 KB` ke `/sensor_data.json`) untuk memverifikasi keandalan konfigurasi *rate-limit* dan *body limit* Nginx.
+3. **Skenario 3 — API Reconnaissance, Debug Leak & SSH Brute-Force**: Melakukan pemindaian Nmap pada port `22,80,2222,3000`, pengujian kebocoran endpoint `/api/debug/env`, serta uji *brute-force* SSH pada port `2222` (selaras dengan Bab 4.4 `docs/final/incident_report.pdf`).
 
 Rencana detail skenario serangan dapat dilihat pada berkas [`docs/redteam/attack_plan.md`](docs/redteam/attack_plan.md).
 
@@ -115,9 +115,9 @@ Seluruh siklus **Purple Team Loop** (*Attack Execution $\rightarrow$ Security On
 | :--- | :--- | :--- | :---: |
 | **Purple Team Loop Log & Evidence** | [`docs/purple-team-log.md`](docs/purple-team-log.md) | Dokumentasi teknis lengkap Minggu 9–13 beserta 8 bukti tangkapan layar (`pt_01`–`pt_08`). | ✅ **Selesai** |
 | **Panduan Skrip & Live Demo** | [`docs/live_demo_guide.md`](docs/live_demo_guide.md) | Dokumentasi fungsi skrip otomatisasi VM dan alur eksekusi *live demo* saat presentasi. | ✅ **Selesai** |
-| **Incident Report Final (PDF)** | [`docs/final/incident_report.pdf`](docs/final/incident_report.pdf) | Laporan insiden terstruktur berdasarkan kerangka **NIST SP 800-61r2**. | ⏳ **Dalam Penyusunan** |
+| **Incident Report Final (PDF)** | [`docs/final/incident_report.pdf`](docs/final/incident_report.pdf) | Laporan insiden & forensik digital terstruktur berstandar **NIST SP 800-61r2 & SP 800-86** (28 halaman). | ✅ **Selesai** |
 | **Video Demo Purple Team Loop** | [`docs/final/video_demo.mp4`](docs/final/video_demo.mp4) *(atau tautan Google Drive / YouTube Unlisted)* | Rekaman demonstrasi utuh siklus serangan, deteksi Security Onion, mitigasi, dan verifikasi (5–8 menit). | ⏳ **Dalam Penyusunan** |
-| **Slide Presentasi Final (PDF)** | [`docs/presentation-final/slides.pdf`](docs/presentation-final/slides.pdf) | Slide deck ringkasan proyek Fase 1–3 untuk sesi presentasi final (maks. 10–12 slide). | ⏳ **Dalam Penyusunan** |
+| **Slide Presentasi Final (PDF & PPTX)** | [`docs/presentation-final/slides.pdf`](docs/presentation-final/slides.pdf) & [`slides.pptx`](docs/presentation-final/slides.pptx) | Slide deck ringkasan proyek Fase 1–3 untuk sesi presentasi final (12 slide). | ✅ **Selesai** |
 
 ---
 
@@ -125,17 +125,19 @@ Seluruh siklus **Purple Team Loop** (*Attack Execution $\rightarrow$ Security On
 
 ```text
 ├── README.md                                          # Dokumentasi utama proyek (Ringkasan Fase 1, 2 & 3)
-├── Presentasi_Progress_PBL_Fase1.pdf                  # Slide deck presentasi Progress Fase 1 (PDF)
 └── docs/
     ├── design/
-    │   ├── topology.png                               # Diagram arsitektur & topologi jaringan lab
-    │   └── ip_plan.md                                 # Skema alokasi IP address dan subnetting
+    │   ├── topology.jpg                               # Diagram arsitektur & topologi jaringan lab terisolasi
+    │   └── ip_plan.md                                 # Skema alokasi IP address, port, dan evolusi OS node
+    ├── presentation-minggu9/
+    │   ├── tech_stack_declaration.md                  # Deklarasi resmi pemetaan tech stack & catatan upgrade OS
+    │   └── Kelompok 14 PPT.pdf                        # Slide deck presentasi progress Minggu 9
     ├── redteam/
-    │   ├── README.md                                  # Laporan bukti kerentanan (01-05 Before) + perintah uji
-    │   ├── attack_plan.md                             # Rencana skenario pengujian serangan Fase 2
+    │   ├── vulnerability_report.md                    # Laporan bukti kerentanan (01-05 Before) + perintah uji
+    │   ├── attack_plan.md                             # Rencana skenario pengujian serangan Fase 2 (ATK-01 s.d. ATK-03)
     │   └── evidence/                                  # 5 screenshot bukti celah kerentanan (Before)
     ├── blueteam/
-    │   ├── hardening_checklist.md                     # Checklist validasi A, B, C + 19 bukti lengkap (After)
+    │   ├── hardening_checklist.md                     # Checklist 13 kelompok kontrol (17 sub-kontrol) + 19 bukti lengkap
     │   ├── configs/                                   # Salinan konfigurasi asli (SSH, Fail2ban, Nginx)
     │   │   ├── sshd_config_hardened.txt
     │   │   ├── jail_sshd_pirotech.conf
@@ -154,8 +156,9 @@ Seluruh siklus **Purple Team Loop** (*Attack Execution $\rightarrow$ Security On
     │   ├── pt_07_s3_recon_bruteforce_blocked.png
     │   └── pt_08_s3_so_403_detection.png
     ├── final/
-    │   ├── incident_report.pdf                        # Incident Report final mengacu NIST SP 800-61r2 (PDF)
-    │   └── video_demo.mp4                             # Video demo Purple Team Loop (atau tautan di README)
+    │   ├── incident_report.pdf                        # Incident Report final NIST SP 800-61r2 & SP 800-86 (PDF)
+    │   └── video_demo.mp4                             # (Rencana) Video demo Purple Team Loop / tautan di README
     └── presentation-final/
-        └── slides.pdf                                 # Slide presentasi final Fase 3 (PDF)
+        ├── slides.pdf                                 # Slide presentasi final Fase 3 (PDF, 12 slide)
+        └── slides.pptx                                # Berkas sumber presentasi final Fase 3 (PPTX)
 ```
