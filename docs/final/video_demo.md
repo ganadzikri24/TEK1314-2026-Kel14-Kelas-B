@@ -1,9 +1,5 @@
 # Video Demo Purple Team Loop — PiRoTech IoT (Kelompok 14)
 
-**Mata Kuliah:** TEK1314 — Keamanan Siber (D4 Teknologi Rekayasa Komputer, Sekolah Vokasi IPB)  
-**Kelompok:** Kelompok 14 (Kelas B)  
-**Topik:** Pengujian Keamanan & Penanganan Insiden Sistem Monitoring IoT PiRoTech (*Smart Plastic Pyrolysis Monitoring*)
-
 ---
 
 ## Tautan Video Demo
