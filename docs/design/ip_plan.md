@@ -10,13 +10,13 @@
 
 ## 1. Tabel Alokasi IP & Spesifikasi Node
 
-| Hostname | IP Address | OS Awal (Minggu 4) | OS Replika PiRoTech (Fase 1–2) | Keterangan Peran dalam Simulasi SOC |
-| :--- | :--- | :--- | :--- | :--- |
-| **Target Server (Korban)** | `192.168.14.5/24` | Metasploitable 2 | **Ubuntu Server 24.04 LTS** *(Replika Backend PiRoTech)* | Menjalankan replika tech stack PiRoTech: **Nginx 1.28.3**, backend **Node.js + Express (`server.js`)** di `127.0.0.1:3000` (replika Next.js & Firebase RTDB/Auth), OpenSSH `10.2p1` (port `2222`), UFW, dan Fail2ban dengan data telemetri sintetis |
-| **Attacker Node** | `192.168.14.100/24` | Kali Linux | **CyberOps Workstation VM** *(Kali Linux pada rancangan awal)* | Digunakan Red Team untuk *reconnaissance* (Nmap `7.80`), eksploitasi endpoint API (`cURL`), *brute-force* SSH, akuisisi `.pcap` (`tcpdump`/Wireshark), & pengiriman log ke SIEM |
-| **Monitoring Node** | `192.168.14.50/24` | Security Onion | **Security Onion** (*Import Mode* — SIEM & NIDS) | Memantau seluruh trafik di segmen `192.168.14.0/24` melalui korelasi **Zeek/Bro**, **Snort NIDS**, Syslog Nginx (`514/udp`), Elasticsearch, Kibana, dan Squert |
+| Hostname | IP Address | Sistem Operasi / Platform (Fase 1–3) | Keterangan Peran dalam Simulasi SOC |
+| :--- | :--- | :--- | :--- |
+| **Target Server (Korban)** | `192.168.14.5/24` | **Ubuntu Server 24.04 LTS** *(Replika Backend PiRoTech)* | Menjalankan replika tech stack PiRoTech: **Nginx 1.28.3**, backend **Node.js + Express (`server.js`)** di `127.0.0.1:3000` (replika Next.js & Firebase RTDB/Auth), OpenSSH `10.2p1` (port `2222`), UFW, dan Fail2ban dengan data telemetri sintetis |
+| **Attacker Node** | `192.168.14.100/24` | **CyberOps Workstation VM** | Digunakan Red Team untuk *reconnaissance* (Nmap `7.80`), eksploitasi endpoint API (`cURL`), *brute-force* SSH, akuisisi `.pcap` (`tcpdump`/Wireshark), & pengiriman log ke SIEM |
+| **Monitoring Node** | `192.168.14.50/24` | **Security Onion** (*Import Mode* — SIEM & NIDS) | Memantau seluruh trafik di segmen `192.168.14.0/24` melalui korelasi **Zeek/Bro**, **Snort NIDS**, Syslog Nginx (`514/udp`), Elasticsearch, Kibana, dan Squert |
 
-> *Catatan Evolusi Implementasi: Rancangan awal Minggu 4 (Metasploitable 2) dan baseline awal Minggu 9 (Ubuntu Server 22.04 LTS) telah ditingkatkan secara operasional pada Fase 1–3 menjadi **Ubuntu Server 24.04 LTS** (selaras dengan gambar topologi [`topology.jpg`](./topology.jpg) serta Bab 2.2 `docs/final/incident_report.pdf`).*
+> *Catatan Implementasi: Target/Defender Node pada implementasi operasional Fase 1–3 menggunakan **Ubuntu Server 24.04 LTS** (ditingkatkan dari baseline awal Minggu 9 Ubuntu Server 22.04 LTS), selaras dengan diagram topologi [`topology.jpg`](./topology.jpg) serta Bab 2.2 `docs/final/incident_report.pdf`.*
 
 ---
 
